@@ -95,7 +95,7 @@ h3{font-size:12px;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;le
 details summary{cursor:pointer;color:var(--mut);font-size:13px;padding:8px 0}
 #legend{position:absolute;left:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 112px);z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:11px;max-width:200px;pointer-events:none;display:none}
 #legend .lbar{height:8px;border-radius:4px;margin:4px 0 2px}#legend .row{display:flex;justify-content:space-between;color:var(--mut)}
-#toast{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 122px);transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 14px;z-index:8;font-size:14px;display:none;max-width:92%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#toast{position:absolute;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 120px);transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 14px;z-index:8;font-size:14px;display:none;max-width:92%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 /* olay kartı */
 #card{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,8,12,.45)}
 #card .cb{width:min(440px,100%);background:linear-gradient(180deg,#2c2416,#1b1f26 45%);border:1px solid #7a5d22;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;animation:cardIn .6s cubic-bezier(.2,.9,.25,1.15)}
@@ -131,7 +131,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px;padding:8px 0}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700}
 .sortb{display:flex;gap:6px;flex-wrap:wrap}.sortb button{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:6px 12px;font-size:13px}.sortb button.on{border-color:var(--gold)}
 #cityHUD{position:absolute;left:8px;top:calc(max(8px,env(safe-area-inset-top)) + 54px);display:none;gap:6px;z-index:4;flex-wrap:wrap;pointer-events:none}
-.city #cityHUD{display:flex}.city #toast{top:calc(max(8px,env(safe-area-inset-top)) + 178px)}.city #quest,.city #bar,.city #units,.city #legend,.city #b3d,.city #bHome{display:none!important}
+.city #cityHUD{display:flex}.city #toast{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 178px)}.city #quest,.city #bar,.city #units,.city #legend,.city #b3d,.city #bHome{display:none!important}
 #cityBar{position:absolute;left:0;right:0;bottom:0;display:none;gap:6px;padding:0 8px max(8px,env(safe-area-inset-bottom));z-index:5;overflow-x:auto;scrollbar-width:none}
 .city #cityBar{display:flex}#cityBar .bb{flex:none}.bb.on{background:var(--gold);color:#1b1408;border-color:var(--gold)}
 #cityPanel{position:absolute;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px);z-index:5;display:none;max-width:560px}
@@ -361,10 +361,10 @@ const QUESTS=[
  {t:'3 ile ulaş',h:'',ok:()=>G.owned.length>=3},
  {t:'Kişi başı geliri %15 artır',h:'',ok:()=>realm().gpc>=G.gpc0*1.15},
 ];
-function questCheck(){if(!G)return;let changed=false;while(G.qi<QUESTS.length&&QUESTS[G.qi].ok()){const rw=Math.round(income()*0.15);G.gold+=rw;
-  toast(`🎯 Görev tamam: ${QUESTS[G.qi].t} · +${money(rw)}`);confetti();G.qi++;changed=true}if(changed){save();renderHUD()}renderQuest()}
+function questCheck(){if(!G)return;G.qd=G.qd||{};let changed=false;QUESTS.forEach((q,i)=>{if(G.qd[i])return;let ok=false;try{ok=q.ok()}catch(e){}if(!ok)return;G.qd[i]=1;const rw=Math.round(income()*0.15);G.gold+=rw;
+  toast(`🎯 Görev tamam: ${q.t} · +${money(rw)}`);confetti();changed=true});G.qi=QUESTS.findIndex((q,i)=>!G.qd[i]);if(G.qi<0)G.qi=QUESTS.length;if(changed){save();renderHUD()}renderQuest()}
 function renderQuest(){const el=$('quest');if(!G||G.qi>=QUESTS.length){el.style.display=G?'none':'none';return}el.style.display='flex';const q=QUESTS[G.qi];
-  el.innerHTML=`<span>🎯</span><span><b>Görev ${G.qi+1}/${QUESTS.length}:</b> ${esc(q.t)}${q.h?`<br><small style="color:var(--mut)">${esc(q.h)}</small>`:''}<div class="pb"><i style="width:${G.qi/QUESTS.length*100}%"></i></div></span>`}
+  el.innerHTML=`<span>🎯</span><span><b>Görev ${Object.keys(G.qd||{}).length+1}/${QUESTS.length}:</b> ${esc(q.t)}${q.h?`<br><small style="color:var(--mut)">${esc(q.h)}</small>`:''}<div class="pb"><i style="width:${Object.keys(G.qd||{}).length/QUESTS.length*100}%"></i></div></span>`}
 $('quest').onclick=()=>{if(G)showQuests()};
 
 /* ================= 3D SAHNE ================= */
@@ -427,12 +427,12 @@ const riverMesh=new THREE.Mesh(ribbonGeo(polySegs(D.lines.riv,0.12),1.5),basicMa
 const roadMesh=new THREE.Mesh(ribbonGeo(polySegs(D.lines.road.filter(r=>r[0]),0.1),0.9),basicMat('#5d4c3a',0.75));world.add(roadMesh);
 const road2Mesh=new THREE.Mesh(ribbonGeo(polySegs(D.lines.road.filter(r=>!r[0]),0.1),0.55),basicMat('#7a6750',0.5));world.add(road2Mesh);
 const corner=[...Array(6)].map((_,k)=>{const a=(-30+60*k)*Math.PI/180;return [Math.cos(a)*S,Math.sin(a)*S]});
-function edgeSegs(test){const segs=[];for(const c of C){if(!isLand(c))continue;for(let d=0;d<6;d++){const n=nb(c,d);if(!test(c,n))continue;const a=corner[d],b=corner[(d+1)%6];const y=Math.max(c.h,n&&n.p>=0?n.h:0)+0.08;
-  segs.push([wx(c)+a[0],y,wz(c)+a[1],wx(c)+b[0],y,wz(c)+b[1]])}}return segs}
+function edgeSegs(test,inset=0){const k=1-inset/S;const segs=[];for(const c of C){if(!isLand(c))continue;for(let d=0;d<6;d++){const n=nb(c,d);if(!test(c,n))continue;const a=corner[d],b=corner[(d+1)%6];const y=Math.max(c.h,n&&n.p>=0?n.h:0)+0.08;
+  segs.push([wx(c)+a[0]*k,y,wz(c)+a[1]*k,wx(c)+b[0]*k,y,wz(c)+b[1]*k])}}return segs}
 const provBorder=new THREE.Mesh(ribbonGeo(edgeSegs((c,n)=>n&&isLand(n)&&n.p!==c.p&&c.i<n.i),0.45),basicMat('#2a2018',0.55));world.add(provBorder);
 let ownBorder=null;const ownMat=basicMat('#ffc94a',1);
 function buildOwnBorder(){if(ownBorder){world.remove(ownBorder);ownBorder.geometry.dispose()}if(!G)return;
-  ownBorder=new THREE.Mesh(ribbonGeo(edgeSegs((c,n)=>G.owned.includes(c.p)&&(!n||!isLand(n)||!G.owned.includes(n.p))).map(s=>{s[1]+=0.05;s[4]+=0.05;return s}),1.5),ownMat);world.add(ownBorder)}
+  ownBorder=new THREE.Mesh(ribbonGeo(edgeSegs((c,n)=>G.owned.includes(c.p)&&(!n||!isLand(n)||!G.owned.includes(n.p)),0.9).map(s=>{s[1]+=0.05;s[4]+=0.05;return s}),1.5),ownMat);world.add(ownBorder)}
 let newRoadMesh=null;
 function buildNewRoads(){if(newRoadMesh){world.remove(newRoadMesh);newRoadMesh.geometry.dispose();newRoadMesh=null}if(!G||!G.roads.length)return;const segs=[];
   for(const i of G.roads){const c=C[i];for(const n of nbs(c))if(n.road)segs.push([wx(c),c.h+0.15,wz(c),wx(n),n.h+0.15,wz(n)])}newRoadMesh=new THREE.Mesh(ribbonGeo(segs,1.4),basicMat('#e2b75a',1));world.add(newRoadMesh)}
@@ -519,7 +519,7 @@ let quake=null;
 function fx3dDust(c){burst(c,'#d9c49a',18)}
 /* ---- 2D katman efektleri ---- */
 const P2=[],TX=[];
-function ftext(c,s,colr,dur=1.5){TX.push({c,s,col:colr,t0:now(),dur:dur*1000,dy:TX.filter(t=>t.c===c&&now()-t.t0<600).length})}
+function ftext(c,s,colr,dur=1.5){TX.push({c,s,col:colr,t0:now(),dur:dur*1000,dy:TX.filter(t=>t.c===c&&now()-t.t0<t.dur*0.8).length})}
 function burst(c,colr,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=12+Math.random()*30;P2.push({x:wx(c),y:topY(c)+2,z:wz(c),vx:Math.cos(a)*v*0.3,vy:8+Math.random()*10,vz:Math.sin(a)*v*0.3,g:22,t0:now(),dur:1100,col:colr,r:2+Math.random()*2})}}
 function smoke(x,y,z,colr='rgba(210,210,210,'){P2.push({x,y,z,vx:2+Math.random(),vy:3+Math.random()*1.5,vz:-1,g:0,t0:now(),dur:2600,col:colr,r:3,sm:1})}
 function fire(c,dur){const t0=now();FX3.push({k:'fire',c,t0,dur,m:null});}
@@ -713,7 +713,7 @@ function showBudget(){const inc=income(),en=energyBal();let tot=0;for(const k in
   $('shB').querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{const p=PLANS.find(x=>x.id===b.dataset.plan);pushNat('bütçe planı');G.plan=p.id;G.alloc={...p.a};G.q.plan=1;save();renderHUD();showBudget();toast(`${p.ic} ${p.n} planı uygulandı`);questCheck()});
   $('shB').querySelectorAll('[data-al]').forEach(inp=>inp.oninput=()=>{const k=inp.dataset.al;let o=0;for(const s in G.alloc)if(s!==k)o+=G.alloc[s];G.alloc[k]=Math.min(+inp.value,100-o);G.plan='ozel';G.q.plan=1;save();renderHUD();inp.previousElementSibling.lastElementChild.textContent='%'+G.alloc[k]})}
 $('bBud').onclick=()=>{if(G)showBudget()};
-function showQuests(){openSheet('🎯 Görevler',QUESTS.map((q,i)=>`<div class="q ${i<G.qi?'done':i===G.qi?'cur':''}"><div class="qi">${i<G.qi?'✓':i+1}</div><div>${esc(q.t)}${q.h&&i===G.qi?`<small>${esc(q.h)}</small>`:''}</div></div>`).join('')+`<div class="src">Her görev hazineye yıllık gelirin %15'i kadar ödül verir.</div>`)}
+function showQuests(){openSheet('🎯 Görevler',QUESTS.map((q,i)=>`<div class="q ${G.qd&&G.qd[i]?'done':i===G.qi?'cur':''}"><div class="qi">${G.qd&&G.qd[i]?'✓':i+1}</div><div>${esc(q.t)}${q.h&&i===G.qi?`<small>${esc(q.h)}</small>`:''}</div></div>`).join('')+`<div class="src">Her görev hazineye yıllık gelirin %15'i kadar ödül verir.</div>`)}
 $('bQ').onclick=()=>{if(G)showQuests()};
 const MODES=[['arazi','🗺️ Arazi'],['siyasi','🏛️ İller'],['nufus','👥 Nüfus'],['gsyh','💵 Gelir'],['rakim','⛰️ Rakım'],['deprem','🌋 Deprem'],['egitim','🎓 Üniversite']];
 function showMore(){const sc=scoreNow(),r=realm();let h=`<h3>Harita katmanı</h3><div class="modes">${MODES.map(([k,n])=>`<button class="btn ${mode===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div>
@@ -757,6 +757,7 @@ async function endTurn(){if(flowBusy||!G)return;if(CITY)exitCity();NUNDO=[];flow
     out.forEach(t=>ftext(c,t,'#ffe9a8',1.8));toast(`${PROJ[j.k].ic} ${PROJ[j.k].n} tamamlandı`);G.log.unshift(`${G.year}: ${PROJ[j.k].n} tamamlandı`);await sleep(1200)}
   const cs=[];for(const pi of G.owned)if(G.cities[pi])cityYear(pi,cs);CITY_T=null;
   for(const x of cs){if(Math.abs(x.gAdd)>0.0005){const c=C[P[x.pi].cap];ftext(c,`Şehir ${x.gAdd>=0?'+':''}%${fmt(x.gAdd*100,1)} GSYH`,x.gAdd>=0?'#9fe39a':'#ff9a8a',1.8)}}
+  {const rf=refah();new Set(G.owned.flatMap(o=>[...PADJ[o]])).forEach(pi=>{if(ownerOf(pi)!==-2)return;G.inf[pi]=Math.min(99,(G.inf[pi]||0)+3+Math.max(0,(rf-theirRef(pi))/8))})}
   await aiTurn();
   const cards=rollEvents();for(const ev of cards){if(ev.pre)await ev.pre();await showCard(ev)}
   G.year++;G.units.forEach(u=>u.mp=u.busy?0:MP);
@@ -848,13 +849,13 @@ function annexOpts(pi){const gs=provGS(pi),inf=G.inf[pi]||0,ow=ownerOf(pi),ai=ow
   const myRef=refah(),odds=clamp(0.35+(myRef-theirRef(pi))/40+(inf-50)/100,0.1,0.9);
   const warOdds=clamp(0.25+0.45*my.gsyh/(my.gsyh+gs*(ai?2.2:1)),0.12,0.85);
   return [
-   {k:'etki',ic:'💼',n:'Ekonomik etki',d:`Yatırım yap: etki +25 (şu an ${fmt(inf)}/100). 100'de il katılır.`,c:Math.round(gs*0.012),ok:!ai,why:ai?'Rakip ilinde etki kurulamaz':''},
+   {k:'etki',ic:'💼',n:'Ekonomik etki',d:`Yatırım yap: etki +35 (şu an ${fmt(inf)}/100). 100'de il katılır.`,c:Math.round(gs*0.012),ok:!ai,why:ai?'Rakip ilinde etki kurulamaz':''},
    {k:'oy',ic:'🗳️',n:'Halk oylaması',d:`Başarı şansı %${fmt(odds*100)} (refah farkı ve etkine bağlı)`,c:Math.round(gs*0.004),ok:!ai&&inf>=50,why:ai?'Rakip ilinde yapılamaz':inf<50?'En az 50 etki gerekir':'',odds},
    {k:'dip',ic:'🤝',n:'Diplomatik anlaşma',d:ai?'Rakip vali yüksek fiyat ister; %60 kabul eder':'Anlaşmayla hemen katılır',c:Math.round(gs*BUDGET_SHARE*(ai?14:7)*(1-inf/200)),ok:true,odds:ai?0.6:1},
    {k:'savas',ic:'⚔️',n:'Hafif savaş',d:`Başarı şansı %${fmt(warOdds*100)} · başarıda refah −6, başarısızlıkta −4`,c:Math.round(income()*0.4),ok:true,odds:warOdds}]}
 async function doAnnex(pi,k){const o=annexOpts(pi).find(x=>x.k===k);if(!o||!o.ok||G.gold<o.c)return toast('Hazine yetersiz');G.gold-=o.c;closeSheet();
   const c=C[P[pi].cap];await camTo(wx(c),wz(c),Math.min(cam.d,520),700);
-  if(k==='etki'){G.inf[pi]=Math.min(100,(G.inf[pi]||0)+25);fxRing3(c,S*4,'#ffd77a',1000);ftext(c,`Etki ${fmt(G.inf[pi])}/100`,'#ffd77a');if(G.inf[pi]>=100)await annex(pi,'Ekonomik etkiyle');else toast(`${P[pi].n}: etki ${fmt(G.inf[pi])}/100`);save();renderHUD();return}
+  if(k==='etki'){G.inf[pi]=Math.min(100,(G.inf[pi]||0)+35);fxRing3(c,S*4,'#ffd77a',1000);ftext(c,`Etki ${fmt(G.inf[pi])}/100`,'#ffd77a');if(G.inf[pi]>=100)await annex(pi,'Ekonomik etkiyle');else toast(`${P[pi].n}: etki ${fmt(G.inf[pi])}/100`);save();renderHUD();return}
   if(k==='oy'){burst(c,'#9fd0ff',24);await sleep(900);if(Math.random()<o.odds)await annex(pi,'Halk oylamasıyla');else{G.inf[pi]=Math.max(0,(G.inf[pi]||0)-20);ftext(c,'Oylama kaybedildi','#ff9a8a');toast(`${P[pi].n} halkı "hayır" dedi · etki −20`)}save();renderHUD();return}
   if(k==='dip'){if(Math.random()<o.odds)await annex(pi,'Diplomatik anlaşmayla');else{G.gold+=Math.round(o.c*0.8);toast('Rakip vali teklifi reddetti · ödemenin %80\'i iade')}save();renderHUD();return}
   if(k==='savas'){shakeT=now()+1200;shakeA=10;for(let i=0;i<3;i++)fxRing3(c,S*6,'#ff4a3a',1100,i*250);fire(c,2000);await sleep(1500);
@@ -863,18 +864,18 @@ async function annex(pi,how){const ow=ownerOf(pi);if(ow>=0){const a=G.ai[ow];a.o
   G.owned.push(pi);delete G.inf[pi];buildOwnBorder();buildAiBorders();computeUrban();buildUrban();paintHexes();
   const c=C[P[pi].cap];burst(c,'#ffe08a',40);fxRing3(c,S*7,'#ffe08a',1400);confetti();ftext(c,`${P[pi].n} katıldı!`,'#ffe08a',2.2);
   G.log.unshift(`${G.year}: ${P[pi].n} ${how.toLowerCase()} katıldı`);toast(`🎉 ${P[pi].n} ${how.toLowerCase()} bölgene katıldı`);G.q.annex=1;questCheck();refreshMarkers();renderAll();save();await sleep(900)}
-async function aiTurn(){if(!G.ai)return;for(let k=0;k<G.ai.length;k++){const a=G.ai[k];if(!a.owned.length||Math.random()>0.24)continue;
+async function aiTurn(){if(!G.ai)return;for(let k=0;k<G.ai.length;k++){const a=G.ai[k];if(!a.owned.length||Math.random()>0.13)continue;
     const opts=new Set();a.owned.forEach(o=>PADJ[o].forEach(n=>{if(ownerOf(n)===-2)opts.add(n)}));if(!opts.size)continue;
-    const arr=[...opts];const contested=arr.filter(n=>G.inf[n]);const pick=(contested.length&&Math.random()<0.5?contested:arr).sort((x,y)=>provGS(y)-provGS(x))[Math.floor(Math.random()*Math.min(3,arr.length))]||arr[0];
+    const arr=[...opts].filter(n=>(G.inf[n]||0)<60);if(!arr.length)continue;const pick=arr.sort((x,y)=>provGS(y)-provGS(x))[Math.floor(Math.random()*Math.min(3,arr.length))]||arr[0];
     a.owned.push(pick);G.aiOwn[pick]=k;const lost=G.inf[pick];delete G.inf[pick];const c=C[P[pick].cap];fxRing3(c,S*6,a.col,1400);
     G.log.unshift(`${G.year}: ${a.n}, ${P[pick].n} ilini kattı`);toast(`${a.n}, ${P[pick].n} ilini kattı${lost?` · oradaki etkin (${fmt(lost)}) kayboldu`:''}`);await sleep(700)}
   buildAiBorders();paintHexes()}
 let aiBorder=[];
 function buildAiBorders(){aiBorder.forEach(m=>{world.remove(m);m.geometry.dispose()});aiBorder=[];if(!G||!G.ai)return;
-  G.ai.forEach((a,k)=>{if(!a.owned.length)return;const m=new THREE.Mesh(ribbonGeo(edgeSegs((c,n)=>G.aiOwn[c.p]===k&&(!n||!isLand(n)||G.aiOwn[n.p]!==k)).map(s=>{s[1]+=0.04;s[4]+=0.04;return s}),1.1),basicMat(a.col,0.95));world.add(m);aiBorder.push(m)})}
+  G.ai.forEach((a,k)=>{if(!a.owned.length)return;const m=new THREE.Mesh(ribbonGeo(edgeSegs((c,n)=>G.aiOwn[c.p]===k&&(!n||!isLand(n)||G.aiOwn[n.p]!==k),0.75).map(s=>{s[1]+=0.04;s[4]+=0.04;return s}),1.1),basicMat(a.col,0.95));world.add(m);aiBorder.push(m)})}
 function annexHTML(pi){const ow=ownerOf(pi);if(ow===-1)return '';const adj=adjToMe(pi);let h=`<h3>${ow>=0?`🏳️ ${esc(G.ai[ow].n)} yönetiyor`:'Tarafsız il'}</h3>`;
   if(!adj)return h+`<div class="note">Bölgene komşu değil. Önce aradaki illeri kat.</div>`;
-  const inf=G.inf[pi]||0;h+=`<div class="prog"><i style="width:${inf}%"></i></div><div class="src">Etkin: ${fmt(inf)}/100 · İl GSYH: ${money(provGS(pi))}</div><div class="cardl" style="margin-top:8px">`;
+  const inf=G.inf[pi]||0;h+=`<div class="prog"><i style="width:${inf}%"></i></div><div class="src">Etkin: ${fmt(inf)}/100 (her yıl komşuluk ve refah farkıyla artar; 60 üstünde rakipler bu ile dokunmaz) · İl GSYH: ${money(provGS(pi))}</div><div class="cardl" style="margin-top:8px">`;
   for(const o of annexOpts(pi)){const dis=!o.ok||G.gold<o.c;h+=`<button class="btn" data-ax="${o.k}" ${dis?'disabled':''}><div style="display:flex;justify-content:space-between;gap:8px;font-weight:700"><span>${o.ic} ${o.n}</span><span>${money(o.c)}</span></div><div style="font-size:13px;color:var(--mut)">${esc(!o.ok?o.why:G.gold<o.c?'Hazine yetersiz':o.d)}</div></button>`}
   return h+'</div>'}
 function leaderHTML(){const rows=[{n:'Sen',col:'#ffc94a',ps:G.owned}].concat((G.ai||[]).map(a=>({n:a.n,col:a.col,ps:a.owned})));
@@ -914,7 +915,7 @@ function newCity(pi){const p=P[pi],tr=cityTerrain(pi);const c={v:1,pi,road:new U
   for(let i=0;i<CT;i++)if(c.road[i]&&terr[i]===3)c.brg[i]=1;
   CITY_T=tr;ensureEntry(c);computeAccess(c);
   for(let iy=0;iy<CN;iy++)for(let ix=0;ix<CN;ix++){const i=iy*CN+ix,d=Math.hypot(ix-W2,iy-W2);if(d>r0*1.02||c.road[i]||!land(i)||!ACC[i]||tr.hill[i])continue;
-    const f=d/r0;const r=rnd(i,pi);if(f<0.16){c.zone[i]=2;c.lvl[i]=r<0.5?3:2}else if(f>0.55&&r<0.3){c.zone[i]=3;c.lvl[i]=r<0.1?2:1}else if(r>0.85&&f<0.6){c.zone[i]=2;c.lvl[i]=1}else{c.zone[i]=1;c.lvl[i]=f<0.45?(r<0.5?2:3):(r<0.6?1:2)}if(r>0.94&&f>0.4)c.lvl[i]=0}
+    const f=d/r0;const r=rnd(i,pi);if(f<0.18){c.zone[i]=2;c.lvl[i]=r<0.5?3:2}else if(f>0.5&&r<0.32){c.zone[i]=3;c.lvl[i]=r<0.12?2:1}else if(r>0.8&&f<0.7){c.zone[i]=2;c.lvl[i]=r>0.93?2:1}else{c.zone[i]=1;c.lvl[i]=f<0.45?(r<0.5?2:3):(r<0.6?1:2)}if(f>0.6&&rnd(i,pi+5)<0.22)c.lvl[i]=0}
   const place=(type,tx,ty)=>{let best=-1,bd=1e9;for(let i=0;i<CT;i++){if(c.road[i]||!land(i)||!ACC[i])continue;const ix=i%CN,iy=(i/CN)|0,d=Math.hypot(ix-tx,iy-ty);if(d<bd){bd=d;best=i}}if(best>=0){c.svc[best]=type;c.zone[best]=0;c.lvl[best]=0}};
   if(p.pop>150000)place(1,W2-4,W2+3);if(p.pop>300000)place(2,W2+5,W2-2);place(5,W2+1,W2+5);if(p.pop>600000)place(3,W2-6,W2-5);
   c.budget=yearBudget(pi);c.prev=cityStats(c);return c}
@@ -947,7 +948,8 @@ function cityStats(c){let R=0,Cc=0,I=0,res=0,cOk=0,hOk=0,pOk=0,sOk=0,lv=0,n=0;fo
   let cap=0;for(let i=0;i<CT;i++)if(c.road[i])cap+=RT[c.road[i]].cap;const st=c.metro.reduce((a,l)=>a+l.length,0);let bus=0;for(let i=0;i<CT;i++)if(c.svc[i]===6)bus++;
   const trips=(R+Cc+I)*0.55;const cong=clamp(trips/(cap*1.0+st*25+bus*12+1)-0.35,0,1);
   return {R,C:Cc,I,res,edu:res?cOk/res:0,hlt:res?hOk/res:0,park:res?pOk/res:0,safe:res?sOk/res:0,lv:n?lv/n:0.5,cong,st,bus}}
-function demand(c){const s=cityStats(c),san=G?G.sect.sanayi:50;return {r:clamp(((s.C+s.I)*1.25+24)/(s.R+10)-1,-1,1),c:clamp((s.R*0.35+10)/(s.C+5)-1,-1,1),i:clamp((s.R*0.45+10)/(s.I+5)-1+(san-50)/160,-1,1),s}}
+function CITY_PI_POP(c){const st=G.prov[c.pi];return st?natGrow(st):0.01}
+function demand(c){const s=cityStats(c),san=G?G.sect.sanayi:50;const pg=G&&CITY_PI_POP(c)||0.01;return {r:clamp(((s.C+s.I)*1.4+24)/(s.R+10)-1+0.25+pg*12,-1,1),c:clamp((s.R*0.3+10)/(s.C+5)-1+0.1,-1,1),i:clamp((s.R*0.38+10)/(s.I+5)-1+0.1+(san-50)/160,-1,1),s}}
 // yıl sonu etkisi
 function cityYear(pi,cs){const c=G.cities[pi];if(!c)return;const W=CITY&&CITY.pi===pi?CITY:loadCity(pi);
   while(W.budget>0&&growStep(W,true));
@@ -1133,24 +1135,27 @@ function updateCityDrag(sx,sy){if(!cDrag)return;const i=cityTileAt(sx,sy);if(i>=
 function cityUp(){if(!cDrag)return;const d=cDrag;cDrag=null;clearGhost();ghostOk.color.set('#7ad96f');
   if(cityTool==='road'){const pl=planRoad(lineTiles(d.a,d.b),citySub);if(pl.err)return toast(pl.err);if(!pl.plan.length)return;if(pl.cost>G.gold)return toast('Hazine yetersiz: '+money(pl.cost));applyRoad(pl,citySub)}
   else if(cityTool==='zone')applyZone(rectTiles(d.a,d.b),citySub);else if(cityTool==='bull')applyBulldoze(rectTiles(d.a,d.b));renderHUD();renderCityHUD()}
-function cityTap(sx,sy){const i=cityTileAt(sx,sy);if(i<0)return;if(cityTool==='svc'){applySvc(i,citySub);renderHUD();return}if(cityTool==='metro'){metroTap(i);renderHUD();return}
+function svcOk(i){const c=CITY,t=CITY_T.terr[i];return !c.road[i]&&!c.svc[i]&&(t===1||t===3)&&!CITY_T.hill[i]&&ACC[i]}
+function snapSvc(i){if(svcOk(i))return i;const ix=i%CN,iy=(i/CN)|0;let best=-1,bd=9;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=ix+dx,y=iy+dy;if(x<0||y<0||x>=CN||y>=CN)continue;const j=y*CN+x,d=Math.hypot(dx,dy);if(d<bd&&svcOk(j)){bd=d;best=j}}return best}
+function cityTap(sx,sy){let i=cityTileAt(sx,sy);if(i<0)return;if(cityTool==='svc'){const j=snapSvc(i);if(j<0)return toast('Yakında uygun parsel yok: yola bağlı, yol olmayan bir parsel seç');applySvc(j,citySub);renderHUD();return}if(cityTool==='metro'){metroTap(i);renderHUD();return}
   const c=CITY;const {terr,h}=CITY_T;let s=`${isWaterT(terr[i])?'Su':isRiverT(terr[i])?'Dere':CITY_T.hill[i]?'Tepe':'Arazi'} · arazi değeri ${fmt(LV[i]*100)}`;
   if(c.lvl[i])s=`${ZN[c.zone[i]].ic} ${ZN[c.zone[i]].n} · seviye ${c.lvl[i]} · değer ${fmt(LV[i]*100)}`;if(c.svc[i])s=`${SV[c.svc[i]].ic} ${SV[c.svc[i]].n}`;if(c.road[i])s=`${RT[c.road[i]].n}${c.brg[i]===1?' köprüsü':c.brg[i]===2?' tüneli':''} · trafik ${fmt(Math.min(100,VIS[i]*4))}%`;toast(s)}
 /* ---- şehir arayüzü ---- */
 const TOOLS=[['road','🛣️','Yol'],['zone','🏘️','İmar'],['svc','🏫','Hizmet'],['metro','🚇','Metro'],['bull','🚧','Yık']];
-function renderCityTools(){const el=$('cityBar');el.innerHTML=`<button class="bb" id="cBack"><i>🗺️</i>Türkiye</button>`+TOOLS.map(([k,ic,n])=>`<button class="bb ${cityTool===k?'on':''}" data-tool="${k}"><i>${ic}</i>${n}</button>`).join('')+
+function renderCityTools(){const el=$('cityBar');el.innerHTML=`<button class="bb" id="cBack"><i>🗺️</i>Türkiye</button>`+TOOLS.map(([k,ic,n])=>`<button class="bb ${cityTool===k?'on':''}" data-tool="${k}"><i>${ic}</i>${cityTool===k&&citySub!=null&&k!=='metro'&&k!=='bull'?esc(subName().split(' ')[0]):n}</button>`).join('')+
   `<button class="bb" id="cView"><i>${cityView==='trafik'?'🚦':'🎨'}</i>${cityView==='trafik'?'Trafik':'Görünüm'}</button><button class="bb" id="cEnd" style="margin-left:auto;position:sticky;right:0;box-shadow:-8px 0 16px rgba(0,0,0,.35);background:linear-gradient(180deg,#ffd27a,#e9a93a);color:#1b1408;width:auto;padding:0 14px;font-weight:800;font-size:14px">Yılı bitir ▸</button>`;
   $('cBack').onclick=exitCity;$('cEnd').onclick=()=>{exitCity();endTurn()};$('cView').onclick=()=>{cityView=cityView==='trafik'?'normal':'trafik';buildCityRoads();renderCityTools();toast(cityView==='trafik'?'Trafik görünümü: yeşil akıcı, kırmızı sıkışık':'Normal görünüm')};
-  el.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const k=b.dataset.tool;if(cityTool===k){cityTool=null;if(metroDraft)endMetro();hideCityPanel()}else{cityTool=k;citySub=null;showToolPanel(k)}renderCityTools()});
+  el.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const k=b.dataset.tool;if(cityTool===k){if($('cityPanel').style.display==='none'&&k!=='metro'){showToolPanel(k,true)}else{cityTool=null;if(metroDraft)endMetro();hideCityPanel()}}else{cityTool=k;citySub=null;showToolPanel(k)}renderCityTools()});
   if(cityTool==='metro'&&metroDraft){$('cityPanel').innerHTML=`<div class="tp"><span>🚇 Hat çiziliyor: ${metroDraft.length} istasyon. Sonraki istasyona dokun.</span><button class="btn pri" id="mEnd" style="width:auto">Hattı bitir</button></div>`;$('cityPanel').style.display='block';$('mEnd').onclick=()=>{endMetro();hideCityPanel()}}}
-function showToolPanel(k){const p=$('cityPanel');let h='';
-  if(k==='road'){citySub=1;h=`<div class="tg">${[1,2,3].map(t=>`<button class="ti ${citySub===t?'on':''}" data-s="${t}"><b>${RT[t].n}</b><small>${money(RT[t].c)}/parsel</small></button>`).join('')}</div><div class="th">Parmağını sürükle. Su üstünde köprü (×${BR_MULT}), tepede tünel (×${TUN_MULT}) kendiliğinden olur.</div>`}
-  if(k==='zone'){citySub=1;h=`<div class="tg">${[1,2,3].map(z=>`<button class="ti ${citySub===z?'on':''}" data-s="${z}"><b>${ZN[z].ic} ${ZN[z].n}</b><small style="color:${ZN[z].col}">■ ücretsiz</small></button>`).join('')}<button class="ti" data-s="0"><b>✖ İmar sil</b><small>ücretsiz</small></button></div><div class="th">Yola en fazla 2 parsel uzaklıkta alan boya. Talep varsa binalar kendiliğinden yükselir.</div>`}
-  if(k==='svc'){citySub=1;h=`<div class="tg">${[1,2,3,4,5,6].map(s=>`<button class="ti ${citySub===s?'on':''}" data-s="${s}"><b>${SV[s].ic} ${SV[s].n}</b><small>${money(SV[s].c)} · ${SV[s].r} parsel</small></button>`).join('')}</div><div class="th">Yola bağlı boş parsele dokun. Okul ve hastane binaları büyütür, park arazi değerini artırır.</div>`}
+function showToolPanel(k,keep){const p=$('cityPanel');let h='';const prev=citySub;
+  if(k==='road'){citySub=keep&&prev?prev:1;h=`<div class="tg">${[1,2,3].map(t=>`<button class="ti ${citySub===t?'on':''}" data-s="${t}"><b>${RT[t].n}</b><small>${money(RT[t].c)}/parsel</small></button>`).join('')}</div><div class="th">Parmağını sürükle. Su üstünde köprü (×${BR_MULT}), tepede tünel (×${TUN_MULT}) kendiliğinden olur.</div>`}
+  if(k==='zone'){citySub=keep&&prev!=null?prev:1;h=`<div class="tg">${[1,2,3].map(z=>`<button class="ti ${citySub===z?'on':''}" data-s="${z}"><b>${ZN[z].ic} ${ZN[z].n}</b><small style="color:${ZN[z].col}">■ ücretsiz</small></button>`).join('')}<button class="ti" data-s="0"><b>✖ İmar sil</b><small>ücretsiz</small></button></div><div class="th">Yola en fazla 2 parsel uzaklıkta alan boya. Talep varsa binalar kendiliğinden yükselir.</div>`}
+  if(k==='svc'){citySub=keep&&prev?prev:1;h=`<div class="tg">${[1,2,3,4,5,6].map(s=>`<button class="ti ${citySub===s?'on':''}" data-s="${s}"><b>${SV[s].ic} ${SV[s].n}</b><small>${money(SV[s].c)} · ${SV[s].r} parsel</small></button>`).join('')}</div><div class="th">Yola bağlı boş parsele dokun. Okul ve hastane binaları büyütür, park arazi değerini artırır.</div>`}
   if(k==='metro'){h=`<div class="th">🚇 İlk istasyonun yerine dokun, sonra sıradaki istasyonlara. İstasyon ${money(SV[7].c)}, hat ${money(METRO_TILE)}/parsel. Metro trafiği azaltır, çevresinde arazi değerini artırır.</div>`}
   if(k==='bull'){h=`<div class="th">🚧 Yıkılacak alanı sürükleyerek seç. Ödeme iade edilmez.</div>`}
   p.innerHTML=`<div class="tp">${h}</div>`;p.style.display='block';
-  p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{citySub=+b.dataset.s;p.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b))})}
+  p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{citySub=+b.dataset.s;p.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{hideCityPanel();renderCityTools();toast(subName()+' seçildi · haritada uygula (seçeneklere dönmek için araca tekrar dokun)')},180)})}
+function subName(){return cityTool==='road'?RT[citySub].n:cityTool==='zone'?(citySub?ZN[citySub].n+' imarı':'İmar silme'):cityTool==='svc'?SV[citySub].n:''}
 function hideCityPanel(){$('cityPanel').style.display='none'}
 function hintZone(d){const c=CITY;for(const [z,v] of [[3,d.i],[2,d.c],[1,d.r]]){if(v<0.25)continue;let free=0;for(let i=0;i<CT;i++)if(c.zone[i]===z&&!c.lvl[i]&&ACC[i]){free++;break}if(!free)return `<div class="chip" style="border-color:${ZN[z].col}"><span>İPUCU</span><b style="font-size:13px">${ZN[z].ic} ${ZN[z].n} imarı gerekli</b></div>`}return ''}
 function renderCityHUD(){if(!CITY)return;const d=demand(CITY),s=d.s,st=G.prov[CITY.pi];const ppl=Math.round(st.pop*0.6/Math.max(1,CITY.prev?Math.max(CITY.prev.R,1):s.R)*s.R);
