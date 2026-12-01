@@ -14,6 +14,7 @@ Yapımcı: **selcukyus** (M. Selçuk)
 - 4 rakip vali; komşu illeri ekonomik etki, halk oylaması, diplomasi veya hafif savaşla kat
 - Gerçek verilere bağlı olay kartları: deprem, kuraklık, sel, orman yangını, göç
 - Danışman önerileri, görev rehberi, hazır bütçe planları, geri alma
+- Sentezlenmiş ses efektleri ve ortam sesi (sağ üstteki 🔊 ile kapatılır)
 - 2026'dan başlar, 2076 sonrası sınırsız devam eder
 - Telefon ve bilgisayarda çalışır, kurulum gerekmez
 
